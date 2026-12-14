@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ember Tide Tactics — keepers of the last lighthouse</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+    background: #10182b radial-gradient(1100px 620px at 30% -10%, #23355e 0%, #10182b 62%);
+    color: #eef2f8; min-height: 100vh; overflow: hidden;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  header {
+    width: 1264px; max-width: 99vw; height: 54px; flex: none;
+    display: flex; align-items: center; gap: 16px; padding: 4px 6px 0;
+  }
+  header .flame { font-size: 30px; filter: drop-shadow(0 0 9px rgba(255,180,60,.85)); }
+  header h1 { font-size: 25px; letter-spacing: .06em; font-weight: 900; }
+  header h1 .tide { color: #ffc95e; }
+  header .tag { font-size: 12.5px; color: #a9bcd8; margin-top: 1px; }
+  header .spacer { flex: 1; }
+  .pill {
+    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18);
+    border-radius: 999px; padding: 5px 13px; font-size: 13px; font-weight: 700; white-space: nowrap;
+  }
+  .pill b { color: #ffc95e; }
+  main { display: flex; gap: 12px; width: 1264px; max-width: 99vw; }
+  #board-wrap {
+    position: relative; flex: none; width: 852px; height: 612px;
+    padding: 6px; border-radius: 12px;
+    background: linear-gradient(160deg, #2b3d63, #182540);
+    box-shadow: 0 14px 44px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.14);
+  }
+  canvas#board { display: block; border-radius: 7px; cursor: pointer; }
+  aside {
+    flex: 1; min-width: 0; height: 612px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .card {
+    background: rgba(22,32,55,.92); border: 1px solid rgba(150,180,230,.22);
+    border-radius: 11px; padding: 7px 12px;
+  }
+  #phase-card { padding: 8px 12px; }
+  #phase-line { display: flex; align-items: baseline; gap: 10px; }
+  #phase-banner { font-size: 19px; font-weight: 900; letter-spacing: .04em; }
+  #phase-banner.player { color: #8fd0ff; }
+  #phase-banner.enemy { color: #ff9d8a; }
+  #turn-label { font-size: 13px; color: #a9bcd8; font-weight: 700; }
+  #objective-line { font-size: 13.5px; margin-top: 2px; }
+  #objective-line b { color: #ffc95e; }
+  .card h2 {
+    font-size: 11px; letter-spacing: .16em; text-transform: uppercase;
+    color: #8fa6c8; margin-bottom: 4px; font-weight: 800;
+  }
+  #roster { display: flex; flex-direction: column; gap: 3px; }
+  .roster-row {
+    display: flex; align-items: center; gap: 8px; font-size: 12.5px;
+    padding: 1.8px 7px; border-radius: 7px; background: rgba(255,255,255,.045);
+  }
+  .roster-row .dot { width: 13px; height: 13px; border-radius: 50%; flex: none; border: 2px solid #ffd76a; }
+  .roster-row .who { font-weight: 800; width: 118px; white-space: nowrap; overflow: hidden; }
+  .roster-row .cls { color: #a9bcd8; width: 92px; white-space: nowrap; overflow: hidden; font-size: 12px; }
+  .roster-row .bar { flex: 1; height: 9px; background: rgba(0,0,0,.5); border-radius: 5px; overflow: hidden; }
+  .roster-row .bar i { display: block; height: 100%; background: #57c84c; }
+  .roster-row .hp { width: 52px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+  .roster-row .state { width: 58px; text-align: right; font-size: 11.5px; font-weight: 800; color: #8fd0ff; }
+  .roster-row.acted { opacity: .52; }
+  .roster-row.acted .state { color: #9fe870; }
+  .roster-row.dead { opacity: .35; }
+  .roster-row.dead .who { text-decoration: line-through; }
+  #foe-line { font-size: 12.5px; color: #ffb4a2; margin-top: 5px; font-weight: 700; }
+  #unit-card { min-height: 94px; }
+  #unit-name { font-size: 17px; font-weight: 900; }
+  #unit-name .side { font-size: 11px; letter-spacing: .1em; padding: 2px 8px; border-radius: 999px; vertical-align: 2px; margin-left: 6px; }
+  .side.keeper { background: #1d4e79; color: #bfe0ff; }
+  .side.foe { background: #5b2a4a; color: #f6d3ea; }
+  #unit-stats { display: flex; gap: 12px; font-size: 13.5px; margin: 4px 0; font-variant-numeric: tabular-nums; flex-wrap: wrap; }
+  #unit-stats b { color: #ffc95e; }
+  #unit-ability { font-size: 12.5px; color: #c3d2e8; line-height: 1.35; }
+  #action-card { min-height: 104px; }
+  #forecast { font-size: 13.5px; line-height: 1.45; }
+  #forecast .big { font-size: 16px; font-weight: 900; }
+  #forecast .dmg { color: #ff9d8a; } #forecast .heal { color: #9fe870; }
+  #forecast .notes { color: #a9bcd8; font-size: 12px; }
+  #forecast .kill { color: #ffd76a; font-weight: 900; }
+  .btn-row { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 7px; }
+  button {
+    font: inherit; font-weight: 800; font-size: 13.5px; color: #eef2f8;
+    background: #2c4470; border: 1px solid rgba(160,195,245,.4); border-radius: 9px;
+    padding: 6px 13px; cursor: pointer;
+  }
+  button:hover:not(:disabled) { background: #38568c; }
+  button:disabled { opacity: .42; cursor: default; }
+  button.primary { background: #b97a1c; border-color: #ffd76a; color: #fff7e0; }
+  button.primary:hover:not(:disabled) { background: #d18d22; }
+  button.danger { background: #7c2d2d; border-color: rgba(255,160,140,.5); }
+  #log-card { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  #battle-log {
+    font-size: 12.5px; line-height: 1.5; color: #c3d2e8; overflow: hidden;
+    flex: 1; display: flex; flex-direction: column; justify-content: flex-end;
+  }
+  #battle-log .good { color: #9fe870; } #battle-log .bad { color: #ff9d8a; }
+  #battle-log .gold { color: #ffd76a; font-weight: 700; }
+  footer {
+    width: 1264px; max-width: 99vw; height: 36px; flex: none;
+    display: flex; align-items: center; gap: 14px; font-size: 12.5px; color: #8fa6c8; padding: 0 6px;
+  }
+  footer b { color: #dbe7f8; }
+  .overlay {
+    position: absolute; inset: 6px; border-radius: 7px; z-index: 5;
+    background: rgba(10,16,32,.66); backdrop-filter: blur(1px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 28px 44px; gap: 12px;
+  }
+  .overlay.hidden { display: none; }
+  .overlay h2 { font-size: 40px; font-weight: 900; letter-spacing: .05em; }
+  .overlay h2 .tide { color: #ffc95e; }
+  .overlay p { font-size: 15px; line-height: 1.55; color: #d7e3f4; max-width: 640px; }
+  .overlay .stars { font-size: 44px; letter-spacing: .18em; color: #ffd76a; text-shadow: 0 0 18px rgba(255,190,60,.7); }
+  .overlay .stars .off { color: rgba(255,255,255,.22); text-shadow: none; }
+  .map-cards { display: flex; gap: 12px; margin-top: 4px; }
+  .map-card {
+    width: 224px; text-align: left; padding: 13px 15px; border-radius: 12px;
+    background: rgba(30,46,78,.95); border: 1px solid rgba(150,180,230,.35); cursor: pointer;
+  }
+  .map-card:hover { border-color: #ffd76a; background: rgba(40,60,100,.95); }
+  .map-card h3 { font-size: 15.5px; margin-bottom: 5px; }
+  .map-card p { font-size: 12.5px; line-height: 1.45; color: #b9cbe4; }
+  .map-card .obj { margin-top: 7px; font-size: 12.5px; font-weight: 800; color: #ffc95e; }
+  .map-card .done { color: #9fe870; font-weight: 800; font-size: 12.5px; margin-top: 3px; }
+  .help-grid { text-align: left; font-size: 14px; line-height: 1.75; color: #d7e3f4; }
+  .help-grid b { color: #ffc95e; display: inline-block; min-width: 148px; }
+  #tile-tip {
+    position: absolute; z-index: 4; pointer-events: none; display: none;
+    background: rgba(12,20,38,.94); border: 1px solid rgba(255,215,106,.55);
+    border-radius: 8px; padding: 6px 10px; font-size: 12.5px; line-height: 1.4; max-width: 240px;
+  }
+  #tile-tip b { color: #ffc95e; }
+</style>
+</head>
+<body>
+<header>
+  <div class="flame">🗼</div>
+  <div>
+    <h1>EMBER <span class="tide">TIDE</span> TACTICS</h1>
+    <div class="tag">Five lighthouse keepers. Three isles. One fog fleet to drive back into the tide.</div>
+  </div>
+  <div class="spacer"></div>
+  <div class="pill" id="campaign-pill">Campaign: <b>Map I of III</b></div>
+  <div class="pill" id="score-pill">Foes felled: <b>0</b></div>
+</header>
+<main>
+  <div id="board-wrap">
+    <canvas id="board" width="840" height="600"></canvas>
+    <div id="tile-tip"></div>
+    <div class="overlay" id="title-overlay">
+      <h2>EMBER <span class="tide">TIDE</span> TACTICS</h2>
+      <p>The fog fleet is snuffing the lighthouse chain isle by isle. Command the five keepers —
+         <b>Mara</b> the Warden, <b>Tobin</b> the Lancer, <b>Sella</b> the Gale Archer, <b>Nia</b> the Tidecaller and
+         <b>Orin</b> the Pyre Adept — across a three-map campaign. Blue tiles are movement, red tiles are
+         attack range; every strike is forecast before you commit, and terrain is half the battle.</p>
+      <div class="map-cards" id="map-cards"></div>
+      <p style="font-size:13px;color:#8fa6c8">Click a keeper, click a blue tile to move, then attack, heal or wait.
+         Keys: arrows/WASD cursor · Enter confirm · Esc cancel/undo · E end turn · H help · R restart · M mute.</p>
+    </div>
+    <div class="overlay hidden" id="result-overlay"></div>
+    <div class="overlay hidden" id="help-overlay">
+      <h2 style="font-size:30px">How to play</h2>
+      <div class="help-grid">
+        <div><b>Select / move</b> Click a keeper (gold ring), then a blue tile. Red tiles show where they can strike.</div>
+        <div><b>Attack</b> After moving, click a foe in the red reticle — the forecast shows damage, hit %, crit and the counter before you confirm.</div>
+        <div><b>Weapon triangle</b> Blade beats pole, pole beats axe, axe beats blade (+2 damage, +15 hit).</div>
+        <div><b>Terrain</b> Pinewood +2 DEF/+15 avoid · Bluff +1 DEF, bows &amp; tomes +1 range · Bastion +3 DEF and heals 4/turn · Tidewater and rock are impassable.</div>
+        <div><b>Abilities</b> Tobin charges (+3 after 3+ tiles), Nia heals, Orin's kills splash, Mara's Bulwark guards beside allies.</div>
+        <div><b>Keys</b> Arrows/WASD cursor · Enter/Space confirm · Esc cancel or undo a move · E end turn · R restart map · M mute · H close help.</div>
+      </div>
+      <button class="primary" id="help-close">Back to the battle</button>
+    </div>
+  </div>
+  <aside>
+    <div class="card" id="phase-card">
+      <div id="phase-line">
+        <div id="phase-banner" class="player">PLAYER PHASE</div>
+        <div id="turn-label">Turn 1</div>
+      </div>
+      <div id="objective-line">Objective: <b>—</b></div>
+    </div>
+    <div class="card">
+      <h2>Turn order — keepers</h2>
+      <div id="roster"></div>
+      <div id="foe-line"></div>
+    </div>
+    <div class="card" id="unit-card">
+      <h2>Unit</h2>
+      <div id="unit-name">No unit selected</div>
+      <div id="unit-stats"></div>
+      <div id="unit-ability">Click a keeper to see their movement and attack range, or hover any tile or unit to inspect it.</div>
+    </div>
+    <div class="card" id="action-card">
+      <h2>Forecast &amp; actions</h2>
+      <div id="forecast">Select a keeper to begin. Blue = move, red = strike range.</div>
+      <div class="btn-row" id="action-buttons"></div>
+    </div>
+    <div class="card" id="log-card">
+      <h2>Battle log</h2>
+      <div id="battle-log"></div>
+    </div>
+  </aside>
+</main>
+<footer>
+  <span><b>Click</b> select / move / attack</span>
+  <span><b>Arrows/WASD</b> cursor</span>
+  <span><b>Enter</b> confirm</span>
+  <span><b>Esc</b> cancel · undo move</span>
+  <span><b>E</b> end turn</span>
+  <span><b>H</b> help</span>
+  <span><b>R</b> restart</span>
+  <span><b>M</b> mute</span>
+  <span style="flex:1"></span>
+  <span id="footer-tile">Hover a tile for terrain details</span>
+</footer>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
